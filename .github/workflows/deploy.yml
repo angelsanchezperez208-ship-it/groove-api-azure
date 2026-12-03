@@ -1,0 +1,42 @@
+name: CI/CD - Build y despliegue en Azure
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  ACR_LOGIN_SERVER: grooveapiangel.azurecr.io
+  IMAGE_NAME: groove-api
+  WEBAPP_NAME: groove-api-angel
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Descarga el código del repositorio
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      # 2. Inicia sesión en Azure Container Registry con los secrets
+      - name: Login a Azure Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      # 3. Construye la imagen con el Dockerfile y la sube al ACR
+      - name: Build y push de la imagen Docker
+        run: |
+          docker build -t $ACR_LOGIN_SERVER/$IMAGE_NAME:${{ github.sha }} -t $ACR_LOGIN_SERVER/$IMAGE_NAME:latest .
+          docker push --all-tags $ACR_LOGIN_SERVER/$IMAGE_NAME
+
+      # 4. Actualiza el contenedor de la Web App con la nueva imagen
+      - name: Despliegue en Azure Web App for Containers
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          images: ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
