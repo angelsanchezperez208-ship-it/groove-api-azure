@@ -23,7 +23,10 @@ app.use('/api/carrito', require('./routes/carritoRoutes'))
 
 // Ruta de prueba para Postman/Navegador
 app.get('/', (req, res) => {
-    res.json({ mensaje: 'API de Groove & Needle funcionando' })
+    res.json({
+        mensaje: 'API de Groove & Needle desplegada automaticamente con CI/CD en Azure',
+        version: '2.0.0'
+    })
 })
 
 // Manejo de errores global
